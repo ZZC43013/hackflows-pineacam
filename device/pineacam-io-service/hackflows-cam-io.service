@@ -1,0 +1,15 @@
+[Unit]
+Description=Hackflows PineaCAM IO service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/maixapp/apps/pineacam-io-service
+Environment=LD_LIBRARY_PATH=/usr/local/lib:/usr/lib:/opt/lib:/opt/usr/lib:/soc/lib
+ExecStart=/usr/local/bin/python3 -u /maixapp/apps/pineacam-io-service/main.py
+Restart=on-failure
+RestartSec=4
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

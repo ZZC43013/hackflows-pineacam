@@ -23,13 +23,15 @@ def pump():
             client.connect(host, username='root', password=password, timeout=5,
                            allow_agent=False, look_for_keys=False)
             client.get_transport().set_keepalive(5)
-            writer, reader, errors = client.exec_command(remote)
+            writer, reader, errors = client.exec_command(remote, timeout=15)
             for line in reader:
-
                 kind, _, data = line.strip().partition(' ')
                 with lock:
                     if kind == 'READY':
                         channel = writer
+                    elif kind == 'PING':
+                        writer.write(b'PONG\n')
+                        writer.flush()
                     elif kind in ('TX','RX'):
                         seq += 1
                         if kind == 'RX': rx += len(data)//2

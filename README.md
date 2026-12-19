@@ -12,7 +12,7 @@ python -m pip install -r host/requirements.txt
 python host/uart2_lan.py 192.168.1.20
 ```
 
-3. 打开 [本机串口窗口](http://127.0.0.1:3457/)，查看 RX 和 TX，使用 HEX 或 UTF-8 发送。Ctrl+C 关闭桥。主机脚本通过 SSH 加载 [板端串口程序](device/uart2_stream.py)，无需手工安装。连接中断后每 4 秒重试。
+3. 打开 [本机串口窗口](http://127.0.0.1:3457/)，查看 RX 和 TX，使用 HEX 或 UTF-8 发送。Ctrl+C 关闭桥。主机脚本通过 SSH 加载 [板端串口程序](device/uart2_stream.py)，无需手工安装。连接中断后每 4 秒重试。板端每 5 秒通过 SSH 发送心跳，电脑端 15 秒未收到消息会断开重连。板端 20 秒未收到心跳应答会恢复串口设置并退出。心跳不会写入串口。更新时请一起更新 host 和 device，重启桥后生效。
 
 实机双排接口丝印 **U2T = B0，U2R = B1**，对应 UART2、`/dev/ttyS2`、115200 8N1。桥独占该串口，不要同时启用 IO 服务的同一串口配置。UART4 由 Maix Comm Protocol 使用。TX 日志仅包含经此桥写入的数据。
 

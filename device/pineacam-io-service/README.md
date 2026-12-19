@@ -102,6 +102,22 @@ python3 main.py
 
 服务监听 `0.0.0.0:8002`。可用环境变量覆盖监听地址、端口、token 文件和 profile 文件路径：`HACKFLOWS_IO_HOST`、`HACKFLOWS_IO_PORT`、`HACKFLOWS_IO_TOKEN_FILE`、`HACKFLOWS_IO_PROFILE_FILE`。
 
+## 使用 systemd 运行（MaixCAM2）
+
+确认令牌和 main.py 已部署。随附的 [服务文件](hackflows-cam-io.service) 使用实测的 MaixPy 库路径，异常退出后等待 4 秒重启。先确认 8002 没有其他实例占用。如果正在使用同名临时服务，切换时先在板端运行 `systemctl stop hackflows-cam-io`。在板端应用目录执行以下命令。
+
+```sh
+cd /maixapp/apps/pineacam-io-service
+install -m 0644 hackflows-cam-io.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl start hackflows-cam-io
+systemctl status hackflows-cam-io --no-pager
+```
+
+如需开机自启，另行执行 `systemctl enable hackflows-cam-io`。使用 `systemctl disable --now hackflows-cam-io` 可关闭自启并停止服务。
+
+在已配置代理的工作台检查 `/api/cam-io/health` 和 `/api/cam-io/capabilities`，两者均应返回 HTTP 200 和 live 数据。若前者正常、后者报缺少 libonnxruntime.so.1，检查服务的 LD_LIBRARY_PATH 是否包含板上 MaixPy 的运行库目录。可用 `journalctl -u hackflows-cam-io -n 30` 查日志。
+
 ## 工作台调用
 
 工作台只通过本机同源代理访问设备，Bearer token 保存在 Node 进程环境中，不发送给浏览器。代理路由包括：
