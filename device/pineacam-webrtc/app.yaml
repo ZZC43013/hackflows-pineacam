@@ -1,0 +1,12 @@
+id: pineacam-webrtc
+name: Hackflows CAM WebRTC
+name[zh]: 松果 CAM 视频流
+version: 0.1.0
+icon: icon.png
+author: Hackflows
+desc: Stream the PineaCAM camera to a browser over WebRTC.
+desc[zh]: 通过 WebRTC 将 PineaCAM 实时画面发送到浏览器。
+files:
+  app.yaml: app.yaml
+  main.py: main.py
+  icon.png: icon.png

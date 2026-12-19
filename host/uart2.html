@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>松果 CAM · UART2</title>
+<style>
+*{box-sizing:border-box}body{background:#10171e;color:#e1edf6;font:15px system-ui;margin:auto;padding:5vh 4vw;max-width:1200px}header,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:24px;margin-right:auto}small,#info{color:#a2bacb}button,select,input{border:1px solid #42505e;background:#1b2833;color:inherit;padding:11px;border-radius:7px;font:inherit}button{cursor:pointer}button:disabled{opacity:.5}input{flex:1;min-width:180px}#send{background:#55dfbc;color:#081917;font-weight:bold}#log{height:53vh;overflow:auto;background:#091017;border:1px solid #2a3844;border-radius:10px;margin:20px 0;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.75 Consolas,monospace}#log div{border-bottom:1px solid #18232d;padding:4px}.RX,#state{color:#55dfbc}.TX{color:#84baff}#error{color:#ffbc81}
+</style>
+<header><h1>松果 CAM · UART2</h1><b id="state">连接中</b><button id="clear">清空显示</button></header>
+<p id="info"></p><small>115200 · 8N1　 U2T / B0　 U2R / B1　 括号内为字节数，右侧为文本预览</small>
+<div id="log">等待串口数据…</div>
+<form><select id="mode"><option>HEX</option><option>UTF-8</option></select><input id="input" placeholder="例如 48 65 6C 6C 6F" required autocomplete="off"><button id="send" disabled>发送</button></form>
+<p id="error"></p><small>仅显示通过本桥发送及 UART2 收到的数据。每次最多发送 1024 字节，文本不自动追加换行。</small>
+<script>
+const $=id=>document.getElementById(id),log=$('log');
+let seq=0,busy=false,online=false;
+$('clear').onclick=()=>log.replaceChildren();
+$('mode').onchange=()=>$('input').placeholder=$('mode').value==='HEX'?'例如 48 65 6C 6C 6F':'输入文本';
+async function poll(){
+ try{
+ const data=await (await fetch('/events?after='+seq,{signal:AbortSignal.timeout(2500)})).json();
+ online=data.online;
+ $('state').textContent=online?'● 已连接':'离线 · 正在重连';
+ $('info').textContent=data.host+'　Wi-Fi / SSH　　 RX '+data.rx+' B　　 TX '+data.tx+' B';
+ if(data.seq<seq)seq=0;
+ const follow=log.scrollHeight-log.scrollTop-log.clientHeight<40;
+ for(const [n,t,k,h] of data.events){
+ if(!log.children.length)log.replaceChildren();
+ if(n>seq+1)log.append('部分历史记录已过期\n');
+ seq=n;
+ const row=document.createElement('div'),bytes=h.match(/../g);
+ row.className=k;
+ row.textContent=new Date(t).toTimeString().slice(0,8)+'  '+k+' ('+bytes.length+')  '+bytes.join(' ').toUpperCase()+'   │ '+new TextDecoder().decode(Uint8Array.from(bytes,x=>parseInt(x,16))).replace(/[\x00-\x1f]/g,'·');
+ log.append(row);if(log.children.length>500)log.firstElementChild.remove();
+ }
+ if(follow)log.scrollTop=log.scrollHeight;
+ }catch{online=false;$('state').textContent='本机串口桥离线'}
+ $('send').disabled=!online||busy;setTimeout(poll,180)
+}
+poll();
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();if(!online||busy)return;
+ const value=$('input').value,h=value.replace(/\s/g,'');
+ const hex=$('mode').value==='HEX';
+ if(hex&&!/^(?:[0-9a-f]{2})+$/i.test(h))return $('error').textContent='请输入完整的十六进制字节';
+ const bytes=hex?Uint8Array.from(h.match(/../g),x=>parseInt(x,16)):new TextEncoder().encode(value);
+ if(bytes.length>1024)return $('error').textContent='超过 1024 字节';
+ busy=true;$('send').disabled=true;$('error').textContent='';
+ try{const r=await fetch('/send',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:bytes});if(!r.ok)throw Error()}catch{$('error').textContent='发送状态未知，请核对 TX 记录'}finally{busy=false}
+}
+</script></html>
